@@ -2,7 +2,7 @@
 
 Use **[https://dixson3.github.io/yoshiko-flow/](https://dixson3.github.io/yoshiko-flow/)** as the proposed public address. GitHub [project sites](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) include the repository name after the owner's host. `yoshiko-flow.github.io` would imply a different account. No rename, separate repository, custom domain or DNS work is needed.
 
-See the [Momotron graph](plan.html) and [plan source](plan.edn). The request covers planning only. All implementation and external changes below are future work.
+See the [Momotron graph](plan.html) and [plan source](plan.edn). This assessment records the original planning request. For the subsequent Momorun delivery and the operator’s decision on the report-only OKF notice, see [delivery.md](delivery.md). The overseeing session is running the long candidate trigger evaluation separately.
 
 ## Review status
 
