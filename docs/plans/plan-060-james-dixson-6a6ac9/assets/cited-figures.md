@@ -29,7 +29,7 @@ else** on stdout. `check-cited-figures.py` runs each under `bash -c` — the sam
 | `run-git-call-sites` | 20 | `uv run scripts/checks/_figures.py run-git-call-sites` |
 | `close-chain-steps` | 12 | `uv run scripts/checks/_figures.py close-chain-steps` |
 | `cli-verbs` | 40 | `uv run scripts/checks/_figures.py cli-verbs` |
-| `req-families` | 46 | `uv run scripts/checks/_figures.py req-families` |
+| `req-families` | 47 | `uv run scripts/checks/_figures.py req-families` |
 | `herdr-schema-human` | 0 | `uv run scripts/checks/_figures.py herdr-schema-human` |
 | `herdr-schema-attached` | 0 | `uv run scripts/checks/_figures.py herdr-schema-attached` |
 
@@ -52,7 +52,9 @@ plans may legitimately call more of goes stale on every commit, which teaches it
 it. The historical claim gets a historical measurement. An unreachable baseline (a shallow clone)
 is **INCONCLUSIVE**, never a drift.
 
-**`req-families` is 46, and the instrument is what corrected it.** `free-req-ids.md` records
+**`req-families` is now 47.** The GitHub Pages migration added `REQ-WEB-001` in a new family. The original plan-060 measurement follows.
+
+**At plan-060 the instrument corrected the count to 46.** `free-req-ids.md` records
 **45**, measured against `main` *before* Epic 0. Issue 0.2 then created the `REQ-LAND-*` family, so
 the post-Epic-0 tree carries **46**. The very first run of `check-cited-figures.py` reported this as
 a drift — an instrument built for `#289` catching a figure inside its own plan on its first
