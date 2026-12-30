@@ -1,0 +1,17 @@
+# >>> momotron managed block: written by `momotron init`, edits between the markers are replaced
+/cache/
+/allocations/
+/plans/*/run/
+/plans/*/runs/
+/state/*/run/
+/plans/*/**/*.edn.lock
+/plans/*/**/.*.lock
+/plans/*/**/.*.tmp
+/plans/*/**/.*.tmp-*
+/plans/*/**/.*.fmt-tmp-*
+/plans/*/**/.clj-kondo/
+/plans/*/**/.lsp/
+/plans/*/**/__pycache__/
+/plans/*/**/*.pyc
+/plans/*/**/.DS_Store
+# <<< momotron managed block

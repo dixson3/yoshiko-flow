@@ -1,0 +1,36 @@
+; title: Publish Yoshiko Flow documentation on GitHub Pages
+; objective: Retarget the generated end-user site from deprecated yoshikoflow.sh and S3 to the default GitHub Pages project URL for dixson3/yoshiko-flow.
+(pim {:format :pim/document :version 1 :role :definition :id "docs-github-pages"}
+  (namespace work {:app issue}
+    (epic migration
+      {:title "Publish the Pelican site at https://dixson3.github.io/yoshiko-flow/"
+       :description "Keep the existing site, directory URLs, release installer mirror and publication cadence. See assessment.md for measurements and rollout. This request authorizes planning only. Future implementation, merge, deployment and settings changes require separate authorization. No AWS, DNS, domain, IAM or secret mutations. Do not rewrite historical records or change release generation."})
+    (issue contract
+      {:title "Specify the project URL and installer contract first"
+       :description "Recheck the remote owner, main, Pages state and release. Stage SPEC.md first, with a living amendment, a new testable REQ-WEB identifier and revised REQ-YF-DOC-009. Define the production base, local preview behavior, release authority, mirror, subpath and validation obligations. Inventory current consumers including drift and README rules."
+       :acceptance "SPEC precedes behavior changes. The contract requires the default HTTPS project base, a genuine /yoshiko-flow/install.sh from the pinned release, a working local root preview and tests tagged to the requirements. No repo-root installer or custom domain is introduced."})
+    (issue site
+      {:title "Generate and check the complete site under a repository prefix"
+       :description "Normalize PUBLISH_URL without a final slash. Apply one URL policy to Pelican settings, theme, Markdown, plugin-generated links, assets, metadata, sitemap, robots and installer copy. Preserve root preview and production-only optional GA. Run the prefix test against the full checkout, including skills, in a throwaway directory with a deterministic installer fixture. Keep validate offline and check the actual publish output too."
+       :acceptance "Tagged tests and a mounted /yoshiko-flow/ crawl pass. No old host, escaped or doubled prefix, missing local file or new broken fragment. Check home, install, skill index and detail, images, CSS, JS, nested 404, canonical/social URLs, sitemap, robots and copyable commands. Root preview still works. Negative fixtures catch prefix and installer regressions. Production fails before upload on absent, placeholder or mismatched installer. Compare staged and published bytes without executing the script."})
+    (issue automation
+      {:title "Replace AWS publication with a verified Pages artifact"
+       :description "Replace .github/workflows/web-deploy.yml in place. Retain trusted manual main and successful push Release workflow_run triggers, serialization and main checkout. Use configure-pages base_url, make -C web publish, verify web/output, upload-pages-artifact and a separate deploy-pages job. Scope privileges to jobs, protect github-pages and expose page_url. Add offline production checks to CI and CHANGE-VALIDATION.md. Retire active AWS targets, provisioning and invalidation paths. Keep cargo-dist release.yml unchanged."
+       :acceptance "Workflow checks demonstrate manual main and successful release deployment, exclusion of PR, failed, canceled and untrusted runs, and no deploy on invalid output. Only the deploy job has pages:write and id-token:write. Only the site output is packaged, with index.html at its root, no CNAME or secrets. No AWS credentials or commands are required. FAST and FULL coverage, existing site checks and workflow lint pass."})
+    (issue guidance
+      {:title "Update the active entry points and operating instructions"
+       :description "Align the current README, install examples, package metadata, web docs, environment samples, active checks, diagrams and runbooks with Pages. Preserve GitHub Releases, Homebrew and local build paths. Document the direct release fallback, first publication, repeat release/manual deployments, verification, rollback and residual infrastructure inventory."
+       :acceptance "Scoped search and rendered checks find no retired host in active guidance, commands, metadata or production output. Historical evidence stays intact. Documentation and drift checks pass. No requirement for a local AWS setup, an old-domain redirect or a configurable CDN TTL remains. Full repository validation passes on the candidate before cutover."})
+    (issue cutover
+      {:title "After authorization, enable Pages and verify the public deployment"
+       :description "Require explicit authority for landing, settings and dispatch. If absent, stop before external writes and report the pending handoff. Confirm the expected main revision and no conflicting deployment. Set Pages source to GitHub Actions with no custom domain, restrict github-pages to main and publish from verified main. Verify the deployment, then update and read back the GitHub About homepage. Record evidence and remaining legacy resources."
+       :acceptance "Record workflow run, commit, Pages URL and live HTTPS results. Check representative routes, nested 404, assets, sitemap, install instructions and public installer bytes versus the pinned release. Verify repository homepage and Pages settings. On failure withhold promotion and use the Pages-only recovery in assessment.md. Leave provider teardown and secret removal for separately authorized work."})
+    (contains scope1 migration contract)
+    (contains scope2 migration site)
+    (contains scope3 migration automation)
+    (contains scope4 migration guidance)
+    (contains scope5 migration cutover)
+    (depends-on after-spec site contract)
+    (depends-on after-site automation site)
+    (depends-on after-workflow guidance automation)
+    (depends-on after-validation cutover guidance)))
