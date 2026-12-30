@@ -29,9 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         id: pages
       - uses: actions/setup-python@v6
         with:
@@ -46,7 +46,7 @@ jobs:
           test "${PUBLISH_URL%/}" = 'https://dixson3.github.io/yoshiko-flow'
           uv run --no-project --with-requirements web/requirements.txt make -C web publish
           uv run --no-project python web/scripts/check_pages.py web/output
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web/output
 
@@ -60,5 +60,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deployment

@@ -18,8 +18,7 @@
 #      installer in turn fetches sha256-checksummed tarballs from GitHub Releases.
 #   4. Abort if release inputs are unavailable.
 # Output: web/content/extra/install.sh (gitignored — a generated artifact). Pelican copies
-# it to the site root as /install.sh; the Makefile `sync_installer` target re-uploads that
-# one key with a short Cache-Control and invalidates it.
+# it into the Pages artifact as install.sh.
 #
 # Env overrides (for testing): REPO (owner/repo), OUT (output path).
 
@@ -30,7 +29,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WEB_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 OUT="${OUT:-${WEB_DIR}/content/extra/install.sh}"
 
-RELEASES_URL="https://github.com/${REPO}/releases"
 MANIFEST_LATEST="https://github.com/${REPO}/releases/latest/download/dist-manifest.json"
 
 TMPDIR="$(mktemp -d)"
@@ -68,37 +66,40 @@ if ! curl --proto '=https' --tlsv1.2 -fsSL "${INSTALLER_URL}" -o "${TMPDIR}/inst
 fi
 
 # --- 3. Verify sha256 IF the manifest publishes one for the installer script -------------
-INSTALLER_SHA="$(jq -r '
-  (.artifacts // {}) as $a
-  | [ $a | to_entries[]
-      | select(.value.kind == "checksum")
-      | select((.value.name // "") | test("yf-installer\\.sh"))
-      | .value.name ] | first // empty
-' "${TMPDIR}/dist-manifest.json" 2>/dev/null || true)"
+manifest="$TMPDIR/dist-manifest.json"
+inline=$(jq -er '
+  .artifacts["yf-installer.sh"] | select(.kind == "installer") |
+  if has("checksums") then
+    .checksums | if type != "object" then error("invalid checksums")
+    elif has("sha256") then .sha256 | select(test("^[a-fA-F0-9]{64}$"))
+    else "" end
+  else "" end' "$manifest") || fail "invalid installer entry or sha256"
+sidecar=$(jq -er '
+  .artifacts as $a | $a["yf-installer.sh"] |
+  if has("checksum") then .checksum | select(. == "yf-installer.sh.sha256")
+  elif ($a | has("yf-installer.sh.sha256")) then "yf-installer.sh.sha256"
+  else "" end' "$manifest") || fail "invalid installer checksum reference"
 
-if [ -n "${INSTALLER_SHA}" ]; then
-  SHA_URL="https://github.com/${REPO}/releases/download/${TAG}/${INSTALLER_SHA}"
-  log "manifest publishes an installer checksum (${INSTALLER_SHA}) — verifying"
-  if curl --proto '=https' --tlsv1.2 -fsSL "${SHA_URL}" -o "${TMPDIR}/installer.sha256" 2>/dev/null; then
-    EXPECTED="$(awk '{print $1}' "${TMPDIR}/installer.sha256")"
-    if command -v sha256sum >/dev/null 2>&1; then
-      ACTUAL="$(sha256sum "${TMPDIR}/install.sh" | awk '{print $1}')"
-    else
-      ACTUAL="$(shasum -a 256 "${TMPDIR}/install.sh" | awk '{print $1}')"
-    fi
-    if [ "${EXPECTED}" != "${ACTUAL}" ]; then
-      log "ERROR: installer sha256 mismatch (expected ${EXPECTED}, got ${ACTUAL})"
-      exit 2
-    fi
-    log "sha256 verified: ${ACTUAL}"
+verify_sha256() {
+  local actual
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$TMPDIR/install.sh" | awk '{print $1}')
   else
-    fail "advertised checksum unavailable"
+    actual=$(shasum -a 256 "$TMPDIR/install.sh" | awk '{print $1}')
   fi
-else
-  log "no installer sha256 in manifest — integrity floor is the pinned-tag HTTPS fetch"
+  [[ "$actual" == "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" ]] || fail "installer sha256 mismatch"
+}
+
+if [[ -n "$inline" ]]; then
+  verify_sha256 "$inline"
+fi
+if [[ -n "$sidecar" ]]; then
+  curl --proto '=https' --tlsv1.2 -fsSL "https://github.com/$REPO/releases/download/$TAG/$sidecar" -o "$TMPDIR/installer.sha256" || fail "advertised checksum unavailable"
+  verify_sha256 "$(awk '{print $1}' "$TMPDIR/installer.sha256")"
 fi
 
-if ! head -1 "$TMPDIR/install.sh" | grep -Eq '^#!.*(ba)?sh([[:space:]]|$)' || head -10 "$TMPDIR/install.sh" | grep -Eqi 'placeholder|no release (is )?available'; then
+if ! grep -Eq '^#!.*(ba)?sh([[:space:]]|$)' < <(head -1 "$TMPDIR/install.sh") ||
+   grep -Eqi 'placeholder|no release (is )?available' < <(head -10 "$TMPDIR/install.sh"); then
   fail "invalid installer"
 fi
 

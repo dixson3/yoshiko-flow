@@ -122,16 +122,47 @@ EXTRA_PATH_METADATA = {
     "extra/install.sh": {"path": "install.sh"},
 }
 
-# Uncomment for document-relative URLs when developing.
 RELATIVE_URLS = False
 
 
 def project_links(html, base):
-    """Mount root links from Markdown and generated skill HTML once at render time."""
+    """Mount site-root attributes in rendered content without changing code samples."""
     import re
-    return re.sub(r'''(\s(?:href|src)=["'])/(?!/)''', lambda match: match[1] + base + "/", html).replace(
-        "https://dixson3.github.io/yoshiko-flow/install.sh", INSTALL_URL if not base else base + "/install.sh"
-    )
+    from html.parser import HTMLParser
+    from urllib.parse import urlsplit
+
+    prefix = urlsplit(base).path
+    if not prefix:
+        return html
+    lines = html.splitlines(keepends=True)
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line))
+    edits = []
+
+    class Links(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            raw = self.get_starttag_text() or ""
+            line, column = self.getpos()
+            offset = starts[line - 1] + column
+            for key, value in attrs:
+                if key not in ('href', 'src', 'action', 'poster') or not value:
+                    continue
+                if not value.startswith('/') or value.startswith('//'):
+                    continue
+                path = urlsplit(value).path
+                if path == prefix or path.startswith(prefix + '/'):
+                    continue
+                match = re.search(rf'''\s{key}\s*=\s*['"]?(?=/)''', raw, re.I)
+                if match:
+                    edits.append(offset + match.end())
+
+    parser = Links()
+    parser.feed(html)
+    parser.close()
+    for position in reversed(edits):
+        html = html[:position] + base + html[position:]
+    return html
 
 
 JINJA_FILTERS = {"project_links": project_links}

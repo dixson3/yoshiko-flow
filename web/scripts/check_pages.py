@@ -59,9 +59,9 @@ def test_workflow():
         "name": "github-pages",
         "url": "${{ steps.deployment.outputs.page_url }}",
     }
-    assert deploy["steps"] == [{"uses": "actions/deploy-pages@v4", "id": "deployment"}]
+    assert deploy["steps"] == [{"uses": "actions/deploy-pages@v5", "id": "deployment"}]
     checkout = build["steps"][0]
-    assert checkout["with"] == {"ref": "main", "persist-credentials": False}
+    assert checkout["with"] == {"ref": "${{ github.sha }}", "persist-credentials": False}
     publish, upload = build["steps"][-2:]
     assert publish["env"]["PUBLISH_URL"] == "${{ steps.pages.outputs.base_url }}"
     assert "make -C web publish" in publish["run"]
@@ -70,7 +70,7 @@ def test_workflow():
     )
     assert "continue-on-error" not in publish and "if" not in upload
     assert upload == {
-        "uses": "actions/upload-pages-artifact@v3",
+        "uses": "actions/upload-pages-artifact@v5",
         "with": {"path": "web/output"},
     }
     # The gate uses only equality, property access and boolean operators shared with JS.

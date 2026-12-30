@@ -12,7 +12,7 @@ The public site lives at <https://dixson3.github.io/yoshiko-flow/>. GitHub Relea
 
 ## Repeat publication
 
-A successful **Release** push run in this repository triggers **Deploy web**. For documentation changes or a retry, dispatch **Deploy web** manually on `main`. Both paths check out `main` and resolve the latest stable release again. Check the logged tag after overlapping releases. A failed build blocks upload and deployment. Correct the input or release asset and rerun from `main`.
+A successful **Release** push run in this repository triggers **Deploy web**. For documentation changes or a retry, dispatch **Deploy web** manually on `main`. Both paths check out the exact `main` commit identified by `github.sha` and resolve the latest stable release again. Compare the deployed commit with the intended documentation revision before updating the repository homepage. Check the logged tag after overlapping releases. A failed build blocks upload and deployment. Correct the input or release asset and rerun from `main`.
 
 ```mermaid
 flowchart TD
