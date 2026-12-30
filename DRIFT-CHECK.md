@@ -239,7 +239,7 @@ source that makes each mandatory.
 |:-----------------|:------------|:--------------|
 | One-line description | `skill-readme` | SKILL.md `description` |
 | Prerequisites | `skill-readme` | SKILL.md frontmatter `depends-on-tool` + SKILL.md checks |
-| Install | `skill-readme` | `yf harness skills install` / `yf self install --from-build --build`; the hosted vendor installer at `yoshikoflow.sh` is a distinct artifact and may be named by URL. A repo-level installer script does NOT exist and must not be referenced (SPEC `REQ-YF-DOC-009`). |
+| Install | `skill-readme` | `yf harness skills install` / `yf self install --from-build --build`; the hosted vendor installer at `https://dixson3.github.io/yoshiko-flow/install.sh` is a distinct artifact and may be named by URL. A repo-level installer script does NOT exist and must not be referenced (SPEC `REQ-YF-DOC-009`). |
 | Usage | `skill-readme` | SKILL.md invocation list |
 | Phase/Behavior model | `skill-readme` | SKILL.md Phase Model / behavior section |
 | File layout | `skill-readme` | actual `find skills/<skill> -type f` listing |

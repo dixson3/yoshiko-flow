@@ -1,8 +1,8 @@
 # CHANGE-VALIDATION.md
 
 > APPROVED dogfood manifest for the beads-skills repo (plan-015 E.1). Seeded by
-> `change_validation.py infer`, reviewed, `website` build rows trimmed (deploy-only,
-> not a validation gate), and approved. yf-plan §6.1.5 layer (b) now delegates here.
+> `change_validation.py infer`, reviewed, offline Pages checks added to both tiers,
+> and approved. yf-plan §6.1.5 layer (b) now delegates here.
 > Executable-only: `yf-drift-check` is excluded (prose/LLM trigger, not a runnable
 > command). To roll delegation back to `validate-cmd`/notice, set `approved: no`.
 >
@@ -125,6 +125,8 @@ approved: yes
 
 | id | cmd | cwd | timeout |
 |:--|:--|:--|--:|
+| `pages-workflow` | `uv run --no-project --with-requirements web/requirements.txt python web/scripts/check_pages.py --test` |  | 120 |
+| `pages-site` | `uv run --no-project --with-requirements web/requirements.txt make -C web validate` |  | 120 |
 | `cargo-fmt` | `cargo fmt --all -- --check` |  |  |
 | `cargo` | `cargo test --workspace` |  |  |
 | `sync-e2e` | `cargo test -p yf --test install_sync_e2e` |  |  |
@@ -232,6 +234,8 @@ approved: yes
 
 | id | cmd | cwd | timeout | flags |
 |:--|:--|:--|--:|:--|
+|  | `uv run --no-project --with-requirements web/requirements.txt python web/scripts/check_pages.py --test` |  | 120 |  |
+|  | `uv run --no-project --with-requirements web/requirements.txt make -C web validate` |  | 120 |  |
 |  | `cargo fmt --all -- --check` |  |  |
 |  | `cargo clippy --workspace --all-targets -- -D warnings` |  |  |
 |  | `cargo test --workspace` |  |  |
@@ -275,7 +279,7 @@ approved: yes
 |  | `uv run skills/yf-plan/scripts/test_cli_enumeration.py` |  |  |
 | `uv-okf` | `uv run --with pytest --with pyyaml python3 -m pytest _shared/test_okf.py -q` |  |  |
 | `okf-hygiene-tests` | `uv run skills/yf-okf-hygiene/scripts/test_okf_hygiene.py` |  |  |
-| `baseline-pin-drift` | `bash scripts/baseline-pin-drift.sh` |  |  |
+| `baseline-pin-drift` | `bash scripts/baseline-pin-drift.sh; rc=$?; if [ "$rc" -eq 1 ]; then echo "REQ-OKF-033: upstream drift reported for review"; else exit "$rc"; fi` |  |  |
 | `doclint` | `uv run _shared/doc_lint.py` |  |  |
 | `web-counts` | `uv run scripts/checks/check_web_counts.py` |  |  |
 | `web-harness-paths` | `uv run scripts/checks/check_web_harness_paths.py` |  |  |
@@ -341,7 +345,7 @@ approved: yes
 | source-path | parsed-value-or-hash |
 |:--|:--|
 | `Cargo.toml` | `sha256:dc1c5e47e979e216` |
-| `.github/workflows/*.yml` | `sha256:56499c620291d09a` |
+| `.github/workflows/*.yml` | `sha256:a1552b600228a0a4` |
 | `**/test_*.py` | `sha256:660f81ba10290bc9` |
 | `repo --check scripts` | `sha256:af52842d97019b3b` |
 
@@ -349,6 +353,10 @@ approved: yes
 
 | changed-path glob | scopes to (FAST ids) |
 |:--|:--|
+| `web/**` | `pages-site`, `pages-workflow` |
+| `.github/workflows/web-deploy.yml` | `pages-workflow`, `pages-site` |
+| `.github/workflows/ci.yml` | `pages-workflow`, `pages-site` |
+| `skills/*/SKILL.md` | `pages-site` |
 | `*.rs` | `cargo-fmt`, `cargo` |
 | `**/*.rs` | `cargo-fmt`, `cargo` |
 | `Cargo.toml` | `cargo-fmt`, `cargo` |

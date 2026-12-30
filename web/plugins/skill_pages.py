@@ -89,7 +89,7 @@ _FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 
 
 def _fresh_md():
-    return Markdown(extensions=["markdown.extensions.extra", "markdown.extensions.codehilite"])
+    return Markdown(extensions=["markdown.extensions.extra", "markdown.extensions.codehilite", "toc"])
 
 
 # ---------------------------------------------------------------------------

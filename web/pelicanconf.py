@@ -20,7 +20,7 @@ SITE_DESCRIPTION = (
 # setting because SITEURL must stay EMPTY in dev — a non-empty SITEURL makes Pelican anchor
 # every generated link on it (absolute prod URLs under the dev server). publishconf.py sets
 # SITEURL = PUBLISH_URL for the production build; here it only feeds absolute-URL needs.
-PUBLISH_URL = os.environ.get("PUBLISH_URL", "")
+PUBLISH_URL = os.environ.get("PUBLISH_URL", "https://dixson3.github.io/yoshiko-flow").rstrip("/")
 SITEURL = ""
 
 # The GitHub project — canonical for binaries + self-update.
@@ -59,10 +59,7 @@ SITEMAP = {
     "changefreqs": {"articles": "monthly", "indexes": "monthly", "pages": "monthly"},
 }
 
-# Pretty, directory-style, extension-less URLs (pins the CloudFront index-rewrite
-# Function in Issue 5.2: /install/ -> install/index.html). A private-bucket + OAC
-# origin does NOT append index.html to subdirectory requests, so this URL style is a
-# first-class hosting requirement, not a cosmetic choice.
+# Pages serves each directory's index.html under the repository prefix.
 PAGE_URL = "{slug}/"
 PAGE_SAVE_AS = "{slug}/index.html"
 # No articles/blog on this site, but pin the article scheme for consistency.
@@ -126,4 +123,15 @@ EXTRA_PATH_METADATA = {
 }
 
 # Uncomment for document-relative URLs when developing.
-# RELATIVE_URLS = True
+RELATIVE_URLS = False
+
+
+def project_links(html, base):
+    """Mount root links from Markdown and generated skill HTML once at render time."""
+    import re
+    return re.sub(r'''(\s(?:href|src)=["'])/(?!/)''', lambda match: match[1] + base + "/", html).replace(
+        "https://dixson3.github.io/yoshiko-flow/install.sh", INSTALL_URL if not base else base + "/install.sh"
+    )
+
+
+JINJA_FILTERS = {"project_links": project_links}

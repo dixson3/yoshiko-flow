@@ -4,11 +4,9 @@ import sys
 
 sys.path.append(os.curdir)
 from pelicanconf import *  # noqa: F401,F403
+from pelicanconf import PUBLISH_URL
 
-# Canonical public site URL — required for the production build, from the environment (local
-# .envrc / GitHub repo secret PUBLISH_URL). Never hardcoded here. A non-empty SITEURL anchors
-# every generated link on it, which is exactly what the production build wants.
-SITEURL = os.environ.get("PUBLISH_URL") or ""
+SITEURL = PUBLISH_URL
 if not SITEURL:
     raise RuntimeError(
         "PUBLISH_URL is required for the production build (it becomes Pelican's SITEURL). "

@@ -31,12 +31,18 @@ Optional (detected at runtime):
 ## Install
 
 **Recommended: the `curl | sh` vendor installer.** Downloads a prebuilt `yf` to
-`~/.local/bin`, adds that dir to `PATH`, and writes an install receipt under `~/.config/yf` —
-the uv-style self-contained model — served from the project's own domain,
-[yoshikoflow.sh](https://yoshikoflow.sh):
+`~/.local/bin`, adds that dir to `PATH`, and writes an install receipt under `~/.config/yf`.
+The installer is hosted on [GitHub Pages](https://dixson3.github.io/yoshiko-flow/).
 
 ```bash
-curl --proto '=https' --tlsv1.2 -LsSf https://yoshikoflow.sh/install.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://dixson3.github.io/yoshiko-flow/install.sh | sh
+```
+
+If Pages is unavailable, download `yf-installer.sh` directly from the
+[latest GitHub release](https://github.com/dixson3/yoshiko-flow/releases/latest):
+
+```bash
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/dixson3/yoshiko-flow/releases/latest/download/yf-installer.sh | sh
 ```
 
 The hosted installer script is a byte-for-byte mirror of cargo-dist's `yf-installer.sh` from a

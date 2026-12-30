@@ -13,7 +13,13 @@ install receipt under `~/.config/yf` so `yf` can update itself later with
 [`yf self update`](#keeping-yf-up-to-date):
 
 ```bash
-curl --proto '=https' --tlsv1.2 -LsSf https://yoshikoflow.sh/install.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://dixson3.github.io/yoshiko-flow/install.sh | sh
+```
+
+If Pages is unavailable, use the installer from the latest GitHub release:
+
+```bash
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/dixson3/yoshiko-flow/releases/latest/download/yf-installer.sh | sh
 ```
 
 Then verify:
@@ -22,10 +28,10 @@ Then verify:
 yf version
 ```
 
-> The `yoshikoflow.sh/install.sh` bootstrap is a byte-for-byte mirror of the cargo-dist
+> The `install.sh` bootstrap is a byte-for-byte mirror of the cargo-dist
 > installer published on GitHub Releases — it in turn fetches sha256-checksummed release
 > tarballs from GitHub. **GitHub Releases** remains canonical for every binary; the
-> `yoshikoflow.sh` domain hosts only the convenience `install.sh`.
+> GitHub Pages site hosts only the convenience `install.sh`.
 
 `yf` is distributed for `{darwin,linux} × {amd64,arm64}` with sha256 checksums.
 

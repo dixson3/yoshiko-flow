@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yoshikoflow.sh/sitemap.xml
+Sitemap: https://dixson3.github.io/yoshiko-flow/sitemap.xml

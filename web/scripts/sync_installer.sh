@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# sync_installer.sh — stage the hosted `install.sh` for yoshikoflow.sh.
+# sync_installer.sh — stage the hosted `install.sh` for GitHub Pages.
 #
 # The site hosts ONE convenience file, install.sh, which is a byte-for-byte mirror of
 # cargo-dist's `yf-installer.sh` published on GitHub Releases. GitHub Releases stays
 # canonical for every binary and for self-update; this script only mirrors the installer
-# script so `curl … yoshikoflow.sh/install.sh | sh` works as a friendly first-install.
+# script so `curl … https://dixson3.github.io/yoshiko-flow/install.sh | sh` works as a friendly first-install.
 #
 # Behavior:
 #   1. Resolve the latest cargo-dist release's `dist-manifest.json` and read its pinned
@@ -16,10 +16,7 @@
 #      emits `.sha256` sidecars for the release *tarballs*; the installer script itself may
 #      have none — in that case the integrity floor is the pinned-tag HTTPS fetch. The
 #      installer in turn fetches sha256-checksummed tarballs from GitHub Releases.
-#   4. If no cargo-dist release exists yet, stage a FAIL-SAFE placeholder install.sh that
-#      prints a "no release yet" message and exits non-zero, so a premature `curl | sh`
-#      fails safely.
-#
+#   4. Abort if release inputs are unavailable.
 # Output: web/content/extra/install.sh (gitignored — a generated artifact). Pelican copies
 # it to the site root as /install.sh; the Makefile `sync_installer` target re-uploads that
 # one key with a short Cache-Control and invalidates it.
@@ -41,42 +38,25 @@ trap 'rm -rf "${TMPDIR}"' EXIT
 
 log() { printf '  %s\n' "$*" >&2; }
 
-stage_placeholder() {
-  local reason="$1"
-  log "no cargo-dist release available (${reason}) — staging fail-safe placeholder"
-  mkdir -p "$(dirname "${OUT}")"
-  cat > "${OUT}" <<PLACEHOLDER
-#!/bin/sh
-# yf bootstrap installer — PLACEHOLDER.
-#
-# No cargo-dist release of yoshiko-flow has been published yet, so there is no installer to
-# mirror. This placeholder fails safe rather than pretending to install anything.
-echo "yf: no release is available yet." >&2
-echo "yf: watch ${RELEASES_URL} for the first tagged release." >&2
-echo "yf: meanwhile, install via Homebrew:  brew install ${REPO%%/*}/tap/yf" >&2
-exit 1
-PLACEHOLDER
-  chmod +x "${OUT}"
-  log "staged placeholder -> ${OUT}"
+fail() {
+  log "Cannot stage installer: $1"
+  exit 1
 }
 
 # --- 1. Resolve the manifest -------------------------------------------------------------
 log "resolving dist-manifest.json for ${REPO} (latest release)"
 if ! curl --proto '=https' --tlsv1.2 -fsSL "${MANIFEST_LATEST}" -o "${TMPDIR}/dist-manifest.json" 2>/dev/null; then
-  stage_placeholder "dist-manifest.json not found at latest release"
-  exit 0
+  fail "dist-manifest.json not found at latest release"
 fi
 
 if ! command -v jq >/dev/null 2>&1; then
-  log "jq not found; cannot parse manifest — staging placeholder"
-  stage_placeholder "jq unavailable"
-  exit 0
+  log "jq not found; cannot parse manifest"
+  fail "jq unavailable"
 fi
 
 TAG="$(jq -r '.announcement_tag // empty' "${TMPDIR}/dist-manifest.json" 2>/dev/null || true)"
-if [ -z "${TAG}" ]; then
-  stage_placeholder "manifest has no announcement_tag"
-  exit 0
+if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  fail "manifest has no announcement_tag"
 fi
 log "pinned release tag: ${TAG}"
 
@@ -84,8 +64,7 @@ log "pinned release tag: ${TAG}"
 INSTALLER_URL="https://github.com/${REPO}/releases/download/${TAG}/yf-installer.sh"
 log "fetching yf-installer.sh for ${TAG}"
 if ! curl --proto '=https' --tlsv1.2 -fsSL "${INSTALLER_URL}" -o "${TMPDIR}/install.sh" 2>/dev/null; then
-  stage_placeholder "no yf-installer.sh artifact at ${TAG}"
-  exit 0
+  fail "no yf-installer.sh artifact at ${TAG}"
 fi
 
 # --- 3. Verify sha256 IF the manifest publishes one for the installer script -------------
@@ -113,10 +92,14 @@ if [ -n "${INSTALLER_SHA}" ]; then
     fi
     log "sha256 verified: ${ACTUAL}"
   else
-    log "WARNING: checksum named in manifest but not downloadable — relying on pinned-tag HTTPS fetch"
+    fail "advertised checksum unavailable"
   fi
 else
   log "no installer sha256 in manifest — integrity floor is the pinned-tag HTTPS fetch"
+fi
+
+if ! head -1 "$TMPDIR/install.sh" | grep -Eq '^#!.*(ba)?sh([[:space:]]|$)' || head -10 "$TMPDIR/install.sh" | grep -Eqi 'placeholder|no release (is )?available'; then
+  fail "invalid installer"
 fi
 
 # --- 4. Stage ----------------------------------------------------------------------------

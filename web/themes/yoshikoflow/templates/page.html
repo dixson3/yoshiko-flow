@@ -9,7 +9,7 @@
     {% if page.subtitle %}<p class="page-sub">{{ page.subtitle }}</p>{% endif %}
   </header>
   <div class="page-body">
-    {{ page.content }}
+    {{ page.content|project_links(SITEURL) }}
   </div>
 </article>
 {% endblock %}

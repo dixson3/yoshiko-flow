@@ -1,97 +1,51 @@
-# yoshikoflow.sh — provisioning runbook
+# GitHub Pages publication runbook
 
-The live site runs on **S3 (private) + CloudFront (OAC) + ACM + Route53**, all in the AWS
-account that owns the `yoshikoflow.sh` public hosted zone (account `534185824505`, zone
-`Z0201468FY30AYTNQWIO`). This runbook documents the gated, billable provisioning and its
-teardown inverse. The mechanics live in [`scripts/provision_aws.sh`](../scripts/provision_aws.sh)
-(idempotent, check-before-create); this doc is the human-facing companion.
+The public site lives at <https://dixson3.github.io/yoshiko-flow/>. GitHub Releases owns binaries, checksums and updates. The site mirrors the pinned release installer at `/yoshiko-flow/install.sh`.
 
-## Prerequisites
+## First publication
 
-- `awscli` v2 and `jq` installed.
-- AWS credentials with rights to S3, CloudFront, ACM (us-east-1), and Route53, for the
-  account that owns the `yoshikoflow.sh` public hosted zone.
-- Account-specific config exported in the environment (never committed) — at minimum
-  `YOSHIKOFLOW_SITE_DOMAIN` and `YOSHIKOFLOW_HOSTED_ZONE_ID` (the Route53 zone id). Locally
-  these are set in the repo's gitignored `web/.envrc` (direnv, copied from
-  [`.envrc.example`](../.envrc.example)); the canonical copies live as **GitHub repo secrets**.
-  Optional overrides: `AWS_REGION`, `AWS_PROFILE`.
-- The go-live capability gate released (this creates **billable** infrastructure).
+1. Confirm the repository is `dixson3/yoshiko-flow`, the default branch is `main`, and the latest stable release includes `dist-manifest.json` and `yf-installer.sh`. Record the tag, main SHA, current Pages settings and any known good deployment in the release log.
+2. Run the [offline and production checks](../README.md) and the approved full validation tier on the candidate. Merge the verified candidate to `main` and confirm the remote SHA before enabling publication.
+3. In **Settings → Pages**, select **GitHub Actions** as the source. Leave the custom domain blank. Restrict the `github-pages` environment to `main` and configure required reviewers according to repository policy. Allow the Pages actions in repository Actions settings.
+4. Optionally set `YOSHIKOFLOW_GA_MEASUREMENT_ID` as an Actions secret. The browser receives this public GA4 measurement ID in the generated HTML. Never use a private credential for that setting.
+5. In **Actions → Deploy web → Run workflow**, choose `main`. Check the build log for the pinned tag and successful verification. Approve the environment if prompted. Record the run URL and the deployment’s `page_url`.
 
-## What gets created
+## Repeat publication
 
-| # | Resource | Notes |
-|:--|:---------|:------|
-| 1 | S3 bucket `yoshikoflow.sh` | **private** — public access fully blocked, no website hosting |
-| 2 | CloudFront Origin Access Control + bucket policy | only the distribution can read the bucket |
-| 3 | ACM certificate (us-east-1) | DNS-validated; CloudFront reads certs **only** from us-east-1 |
-| 4 | CloudFront Function `yoshikoflow-index-rewrite` | viewer-request; rewrites pretty URLs to `/index.html` |
-| 5 | CloudFront distribution | OAC S3 origin, short-TTL `/install.sh` behavior, 403/404 -> `/404.html` |
-| 6 | Route53 A/ALIAS `yoshikoflow.sh` | points at the distribution |
+A successful **Release** push run in this repository triggers **Deploy web**. For documentation changes or a retry, dispatch **Deploy web** manually on `main`. Both paths check out `main` and resolve the latest stable release again. Check the logged tag after overlapping releases. A failed build blocks upload and deployment. Correct the input or release asset and rerun from `main`.
 
-Captured ids are persisted to `.aws-provision-state.json` (gitignored). Re-running is safe:
-each resource is looked up and reused, so no second certificate or duplicate distribution is
-ever created. At the end the script prints the CloudFront distribution id to set as
-`YOSHIKOFLOW_CF_DISTRIBUTION` (local `.envrc` + `gh secret set YOSHIKOFLOW_CF_DISTRIBUTION …`) —
-the Makefile and CI read it from the environment.
-
-## Run it
-
-```bash
-cd web
-make provision      # == ./scripts/provision_aws.sh
+```mermaid
+flowchart TD
+    A[Manual main dispatch] --> B[Build main]
+    R[Successful Release push] --> B
+    G[GitHub Releases] -->|Pinned installer| B
+    B --> V[Check site and installer bytes]
+    V -->|Pass| U[Upload web/output]
+    U --> E[github-pages environment]
+    E --> P[Deploy Pages]
 ```
 
-The certificate-validation wait is bounded (`CERT_WAIT_TIMEOUT`, default 1800s). If it times
-out, fix the Route53 validation CNAME and re-run — the script resumes idempotently.
+## Verify the live site
 
-After provisioning, publish content:
+Open the home page, [Install](https://dixson3.github.io/yoshiko-flow/install/), a skill detail page and a missing nested path. Check navigation, images, styles, canonical URLs, `robots.txt` and `sitemap.xml`. Confirm the missing path returns HTTP 404 with working links. Check the published installer against the tag recorded by the build. Replace `v0.5.0` with that tag for later releases.
 
-```bash
-make deploy         # s3_upload (site) + sync_installer (install.sh w/ short TTL) + invalidate
+```sh
+(
+set -eu
+release_tag=v0.5.0
+site=https://dixson3.github.io/yoshiko-flow
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --proto '=https' --proto-redir '=https' -fsSL "$site/install.sh" -o "$scratch/pages"
+curl --proto '=https' --proto-redir '=https' -fsSL "https://github.com/dixson3/yoshiko-flow/releases/download/$release_tag/yf-installer.sh" -o "$scratch/release"
+cmp "$scratch/pages" "$scratch/release"
+)
 ```
 
-The distribution can take several minutes to finish deploying before the domain serves.
+Record the result and the release tag. The comparison reads both downloads without executing them. During an outage use the [direct release download](https://github.com/dixson3/yoshiko-flow/releases/latest/download/yf-installer.sh), Homebrew or the [local build instructions](../content/pages/install.md).
 
-## Verify
+## Recovery and remaining infrastructure
 
-```bash
-curl -I https://yoshikoflow.sh/                       # 200 over HTTPS
-curl -I https://yoshikoflow.sh/install/               # 200 (pretty-URL rewrite works)
-curl -sI https://yoshikoflow.sh/does-not-exist        # 404 served from /404.html
-curl --proto '=https' --tlsv1.2 -LsSf https://yoshikoflow.sh/install.sh | head
-```
+For a broken site, revert the offending site change through review on `main`, rerun the checks, dispatch **Deploy web** and repeat verification. A rerun resolves the current release. For an installer regression, fix the release through the release process and verify its pinned bytes before republishing. If the public artifact exposes credentials, disable publication, revoke the affected credentials and verify the corrected artifact before re-enabling Pages.
 
-## Why the CloudFront Function is required
-
-A private bucket read via OAC is **not** an S3 *website* endpoint, so it does not append
-`index.html` to directory requests — only CloudFront's default-root-object rewrites `/`.
-Because the site uses pretty, directory-style URLs (`/install/`), the viewer-request
-Function ([`scripts/aws/index-rewrite.js`](../scripts/aws/index-rewrite.js)) appends
-`index.html` to slash-terminated and extension-less paths. `/install.sh` (has an extension)
-passes through untouched.
-
-## Teardown / rollback
-
-The provisioning is create-only; there is no automated destroy. To remove the stack (inverse
-order of creation), for a distribution id `DID`, cert arn `CARN`:
-
-```bash
-# 1. Route53: delete the A/ALIAS (re-run change-resource-record-sets with Action=DELETE)
-# 2. Disable then delete the distribution (must be disabled + fully deployed first):
-aws cloudfront get-distribution-config --id DID          # capture ETag + config
-# ...set Enabled=false, update-distribution --id DID --if-match ETag --distribution-config ...
-# ...wait for Deployed, then:
-aws cloudfront delete-distribution --id DID --if-match <new-etag>
-# 3. Delete the CloudFront Function:
-aws cloudfront delete-function --name yoshikoflow-index-rewrite --if-match <etag>
-# 4. Delete the ACM certificate:
-aws acm delete-certificate --certificate-arn CARN --region us-east-1
-# 5. Empty + delete the bucket:
-aws s3 rm s3://yoshikoflow.sh --recursive
-aws s3api delete-bucket --bucket yoshikoflow.sh
-# 6. Remove the ACM validation CNAME from Route53 (Action=DELETE).
-```
-
-Then delete the local `.aws-provision-state.json` and unset `YOSHIKOFLOW_CF_DISTRIBUTION`
-(remove it from `.envrc` and `gh secret delete YOSHIKOFLOW_CF_DISTRIBUTION`).
+Keep a private inventory of any existing storage buckets, distributions, edge functions, certificates, DNS entries, domain registrations, roles, identity providers, repository secrets and analytics settings. Record the owner, dependencies, ongoing costs and retirement approval for each. Check for shared consumers before separately authorizing removal. Pages serves the project URL directly. GitHub controls caching and propagation.

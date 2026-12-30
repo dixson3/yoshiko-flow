@@ -6,7 +6,7 @@ description = "Yoshiko Flow CLI: install, upgrade, verify, and preflight portabl
 license = "MIT"
 authors = ["James Dixson <dixson3@gmail.com>"]
 repository = "https://github.com/dixson3/yoshiko-flow"
-homepage = "https://github.com/dixson3/yoshiko-flow"
+homepage = "https://dixson3.github.io/yoshiko-flow/"
 
 [features]
 # Bake the `skills/` tree into DEBUG builds too (plan-041, #137).

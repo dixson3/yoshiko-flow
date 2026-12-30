@@ -111,6 +111,11 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
 
+      - name: Check Pages workflow and build offline with the full skill catalog
+        run: |
+          uv run --no-project --with-requirements web/requirements.txt python web/scripts/check_pages.py --test
+          uv run --no-project --with-requirements web/requirements.txt make -C web validate
+
       - name: Counted-set claims (skills, groups, formulas)
         run: uv run scripts/checks/check_web_counts.py
 
