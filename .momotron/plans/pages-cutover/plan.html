@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="momotron-revision" content="7a00ba892776d18761a7a4f919fe330b271d7415a4025740eb3bcb1e1b08d02a">
+<title>pages-cutover</title><style>:root{--fg:#1d2330;--muted:#5b6475;--bg:#fbfbfd;--line:#9aa3b5;--accent:#2457c5;--ok:#1f8a4c;--bad:#b42318;--warn:#b26b00;--skip:#c3c8d2}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{padding:1.2rem 1.5rem;border-bottom:1px solid #e3e6ec;background:#fff}h1{margin:0 0 .3rem;font-size:1.5rem}
+.objective{margin:.2rem 0;font-size:1.05rem}.meta,.muted{color:var(--muted)}.notice{background:#fff7e6;border:1px solid #f0c36d;padding:.4rem .7rem;border-radius:6px}
+.approval-current{color:var(--ok);font-weight:600}.approval-stale{color:var(--bad);font-weight:600}.approval-none{color:var(--warn)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:1rem;padding:1rem 1.5rem}
+#summary,#graphs,#process-detail{grid-column:1;min-width:0}#details{grid-column:2;grid-row:1/span 3;position:sticky;top:1rem;align-self:start;background:#fff;border:1px solid #e3e6ec;border-radius:10px;padding:1rem;max-height:calc(100vh - 2rem);overflow:auto}
+table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid #e3e6ec;padding:.3rem .5rem;text-align:left;vertical-align:top}
+figure.graph{margin:0 0 1rem;background:#fff;border:1px solid #e3e6ec;border-radius:10px;padding:.6rem}figcaption{font-weight:600;margin-bottom:.4rem}.scroll{overflow:auto}
+svg.process text,svg.overview text{pointer-events:none}svg.process [data-node-link]{cursor:pointer}
+svg.process .edge,svg.process .edge *,svg.process .djs-connection,svg.process .djs-connection *{pointer-events:none!important}
+svg.process .edge path{fill:none;stroke:var(--line)!important;stroke-width:1.6}
+svg.process .edge-active path{stroke:var(--ok)!important}svg.process .edge-inactive path{stroke:var(--skip)!important;stroke-dasharray:4 4!important}
+.node{cursor:pointer}.node:focus{outline:none}
+.node:is(:focus,.selected) > .djs-visual > :first-child,svg.overview .node:is(:focus,.selected) :is(rect,polygon,circle){stroke:var(--accent)!important;stroke-width:3!important}
+.node > .djs-visual > :first-child,svg.overview .node :is(rect,polygon,circle){fill:var(--node-fill,#fff)!important}
+.state-succeeded{--node-fill:#e6f5ec}.state-running,.state-awaiting-decision{--node-fill:#e8efff}.state-failed,.state-blocked{--node-fill:#fdecea}.state-skipped{--node-fill:#f2f3f6;opacity:.6}
+figure.graph figcaption button{font-size:.8rem;margin:0 0 0 .5rem;padding:.2rem .5rem}
+label{display:block;margin-top:.5rem;font-weight:600}input,textarea{width:100%;font:inherit;padding:.3rem}button{margin-top:.5rem;padding:.35rem 1rem;font:inherit}
+#comment-list li,#orphan-list li{margin:.4rem 0;padding:.4rem;border-left:3px solid var(--accent);background:#f6f8fc;white-space:pre-wrap}
+#orphan-list li{border-color:var(--warn)}dl{margin:0}dt{font-weight:600;margin-top:.4rem}dd{margin:0 0 0 .2rem;white-space:pre-wrap}
+#summary,#planning{min-width:0;overflow-x:auto}
+#view-nav{background:#fff;border:1px solid #e3e6ec;border-radius:10px;padding:.4rem .8rem;margin:0 0 1rem}#view-nav h3{margin:.2rem 0;font-size:1rem}#view-nav ul{margin:.2rem 0;padding-left:1.2rem}
+.view-heading{margin:.2rem 0 .4rem;font-size:1.05rem}.view-meta{font-weight:400;color:var(--muted);font-size:.85rem}.view-path,.view-entry{margin:.2rem 0;font-size:.85rem}
+.view-tools button{font-size:.8rem;margin:0 0 .3rem;padding:.2rem .5rem}
+details.view-child{margin:.6rem 0 .2rem .4rem;padding:.2rem .2rem .2rem .7rem;border-left:3px solid #c9d3ea}details.view-child>summary{cursor:pointer;font-weight:600;padding:.2rem 0}
+details.view-child>summary:focus-visible,.view-heading:focus-visible,#view-nav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#process-detail>h2{margin-top:.5rem}
+/* Display-only helpers: dashed, never clickable; collapsed subprocess shapes open their view. */
+svg.process .flow-synthetic,svg.process .flow-synthetic *,svg.process .synthetic:not(.synthetic-subprocess),svg.process .synthetic:not(.synthetic-subprocess) *,svg.process [data-display-only]:not([data-view-link]){pointer-events:none!important}
+svg.process .flow-synthetic path{fill:none;stroke:var(--line)!important;stroke-width:1.4;stroke-dasharray:6 4!important}
+svg.process .flow-synthetic.edge-active path{stroke:var(--ok)!important}svg.process .flow-synthetic.edge-inactive path{stroke:var(--skip)!important}
+.synthetic-subprocess{cursor:pointer}.synthetic-subprocess:focus{outline:none}
+.synthetic-subprocess > .djs-visual > :first-child{fill:var(--node-fill,#f7f9fd)!important}
+.synthetic-subprocess:is(:focus,:hover) > .djs-visual > :first-child{stroke:var(--accent)!important;stroke-width:3!important}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:.6rem}#details{grid-column:1;grid-row:auto;position:static}details.view-child{margin-left:0;padding-left:.4rem}}
+</style></head><body>
+<header><h1>pages-cutover</h1><p>Revision <code>7a00ba892776d18761a7a4f919fe330b271d7415a4025740eb3bcb1e1b08d02a</code> (graph engine)</p>
+<p id="save-mode" class="notice" role="status">Opened as a file: this page is a read-only review artifact.
+Saving comments requires <code>momotron serve pages-cutover</code>.</p></header>
+<main>
+<section id="summary" aria-label="Plan graph">
+<table><thead><tr><th>Alias</th><th>Kind</th><th>Title</th><th>Acceptance</th></tr></thead>
+<tbody><tr><td><button type="button" id="node-migration" data-node-id="migration">migration</button></td><td>epic</td><td>Finish the default Pages migration for dixson3/yoshiko-flow</td><td></td></tr><tr><td><button type="button" id="node-verify" data-node-id="verify">verify</button></td><td>task</td><td>Validate the corrected artifact and prepare the cutover handoff</td><td>Show the local mounted site, navigation, assets, nested 404 and installer mirror work and invalid inputs are rejected. No stale public links or AWS dependency. Include working instructions for the overseer to enable Actions Pages for main only, deploy the reviewed main SHA, verify live HTTPS routes and installer bytes, update and read back About only after verification. Overall delivery requires the overseer to complete these live steps, assess upstream issues, record evidence and retain verified archive. Report the unrelated rate-limited skill evaluation as inconclusive, keep the OKF pin under REQ-OKF-033.</td></tr></tbody></table><h2>Edges</h2><ul></ul><h2>Runs</h2><ul><li>20261230-01 (ready)</li></ul>
+</section>
+<aside id="details" aria-live="polite" aria-labelledby="details-h">
+<h2 id="details-h">Details</h2>
+<div id="details-body"><p class="muted">Select a node (click, or focus and press Enter) to see its details.</p></div>
+<section id="comments" aria-labelledby="comments-h">
+<h3 id="comments-h">Comments</h3>
+<ul id="comment-list"></ul>
+<form id="comment-form" hidden>
+<label for="comment-author">Author</label><input id="comment-author" name="author" required maxlength="80">
+<label for="comment-text">Comment on <span id="comment-target">plan</span></label>
+<textarea id="comment-text" name="text" rows="4" required maxlength="8000"></textarea>
+<button type="submit" id="comment-save">Save</button>
+<p id="comment-status" role="status"></p>
+</form>
+</section>
+<section id="orphans" aria-labelledby="orphans-h" hidden><h3 id="orphans-h">Orphaned comments</h3><ul id="orphan-list"></ul></section>
+</aside>
+</main>
+<script type="application/json" id="momotron-graph">{"nodes": {"migration": {"description": "", "id": "migration", "kind": "epic", "title": "Finish the default Pages migration for dixson3/yoshiko-flow"}, "plan": {"id": "plan", "kind": "Plan", "title": "pages-cutover"}, "verify": {"description": "Show the local mounted site, navigation, assets, nested 404 and installer mirror work and invalid inputs are rejected. No stale public links or AWS dependency. Include working instructions for the overseer to enable Actions Pages for main only, deploy the reviewed main SHA, verify live HTTPS routes and installer bytes, update and read back About only after verification. Overall delivery requires the overseer to complete these live steps, assess upstream issues, record evidence and retain verified archive. Report the unrelated rate-limited skill evaluation as inconclusive, keep the OKF pin under REQ-OKF-033.", "id": "verify", "kind": "task", "title": "Validate the corrected artifact and prepare the cutover handoff"}}}</script>
+<script type="application/json" id="momotron-comments">{"comments": [], "revision": 0}</script>
+<script>(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("momotron-graph").textContent);
+  var comments = JSON.parse(document.getElementById("momotron-comments").textContent);
+  var tokenMeta = document.querySelector('meta[name="momotron-token"]');
+  var canSave = !!tokenMeta && location.protocol !== "file:";
+  var current = "plan";
+
+  function el(tag, text, attrs) {
+    var n = document.createElement(tag);
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+
+  // Open every collapsed panel that contains n (child views are nested <details>).
+  function reveal(n) {
+    for (var p = n; p; p = p.parentElement) {
+      if (p.tagName === "DETAILS" && !p.open) p.open = true;
+    }
+  }
+
+  function openView(slug, focus) {
+    var v = document.getElementById("view-" + slug);
+    if (!v) return;
+    reveal(v);
+    var target = v.tagName === "DETAILS" ? v.querySelector(":scope > summary") : v.querySelector(".view-heading");
+    if (target) {
+      target.scrollIntoView({block: "start"});
+      if (focus) target.focus();
+    }
+  }
+
+  function focusNode(id) {
+    var n = document.getElementById("node-" + id) || document.getElementById("overview-node-" + id);
+    if (!n) return;
+    reveal(n);
+    n.scrollIntoView({block: "center"});
+    n.focus();
+  }
+
+  function showDetails(id) {
+    var d = data.nodes[id];
+    if (!d) return;
+    current = id;
+    document.querySelectorAll(".node.selected").forEach(function (n) { n.classList.remove("selected"); });
+    document.querySelectorAll("[data-node-id]").forEach(function (n) {
+      if (n.getAttribute("data-node-id") === id) n.classList.add("selected");
+    });
+    var body = document.getElementById("details-body");
+    body.replaceChildren();
+    body.appendChild(el("h3", d.title));
+    var dl = el("dl");
+    [["ID", d.id], ["Kind", d.kind], ["State", d.state], ["Selection", d.selection],
+     ["Executor", d.executor], ["Description", d.description],
+     ["Outcomes", (d.outcomes || []).join(", ")], ["Checks", (d.checks || []).join("\n")],
+     ["Parameters", d.params && Object.keys(d.params).length ? JSON.stringify(d.params, null, 1) : ""],
+     ["Gate decision", d.gate ? d.gate.outcome + " by " + d.gate.actor + " (" + d.gate.evidence + ")" : ""]]
+      .forEach(function (row) {
+        if (row[1]) { dl.appendChild(el("dt", row[0])); dl.appendChild(el("dd", row[1])); }
+      });
+    body.appendChild(dl);
+    if (d.links && d.links.length) {
+      var ul = el("ul");
+      d.links.forEach(function (l) {
+        var li = el("li"); li.appendChild(el("a", l.text, { href: l.href })); ul.appendChild(li);
+      });
+      body.appendChild(el("h4", "Assets")); body.appendChild(ul);
+    }
+    if (d.view) {
+      var open = el("button", "Open process view", {type: "button", "data-open-view": d.view});
+      open.addEventListener("click", function () { openView(d.view, true); });
+      body.appendChild(open);
+    }
+    document.getElementById("comment-target").textContent = id;
+    renderComments();
+  }
+
+  function renderComments() {
+    var list = document.getElementById("comment-list");
+    list.replaceChildren();
+    comments.comments.filter(function (c) { return c.target === current; }).forEach(function (c) {
+      var li = el("li", c.text, { "data-comment-id": c.id });
+      li.insertBefore(el("strong", c.author + ": "), li.firstChild);
+      list.appendChild(li);
+    });
+    var orphans = comments.comments.filter(function (c) { return c.orphaned || !data.nodes[c.target]; });
+    var sec = document.getElementById("orphans");
+    var ol = document.getElementById("orphan-list");
+    ol.replaceChildren();
+    orphans.forEach(function (c) {
+      ol.appendChild(el("li", c.author + " on missing " + c.target + ": " + c.text, { "data-comment-id": c.id }));
+    });
+    sec.hidden = orphans.length === 0;
+  }
+
+  document.querySelectorAll("[data-node-id]").forEach(function (n) {
+    var id = n.getAttribute("data-node-id");
+    n.addEventListener("click", function () { showDetails(id); });
+    n.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showDetails(id); }
+    });
+  });
+  document.querySelectorAll("[data-node-link]").forEach(function (a) {
+    a.addEventListener("click", function (ev) {
+      var id = a.getAttribute("data-node-link");
+      if (data.nodes[id]) { ev.preventDefault(); showDetails(id); focusNode(id); }
+    });
+  });
+  // Navigation links and collapsed subprocess shapes open (and focus) the child view panel.
+  document.querySelectorAll("[data-view-link]").forEach(function (a) {
+    var slug = a.getAttribute("data-view-link");
+    a.addEventListener("click", function (ev) { ev.preventDefault(); openView(slug, true); });
+    if (a.tagName !== "A") {
+      a.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openView(slug, true); }
+      });
+    }
+  });
+
+  document.querySelectorAll("[data-diagram-source]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var key = button.getAttribute("data-diagram-source");
+      var source = data.diagram_sources && data.diagram_sources[key];
+      if (!source) return;
+      var url = URL.createObjectURL(new Blob([source.source], {type: "text/plain;charset=utf-8"}));
+      var link = el("a", "", {href: url, download: key + (source.kind === "bpmn" ? ".bpmn" : ".mmd")});
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+  });
+
+  var form = document.getElementById("comment-form");
+  var status = document.getElementById("comment-status");
+  var mode = document.getElementById("save-mode");
+  if (canSave) {
+    form.hidden = false;
+    mode.textContent = "Served by momotron: each Save writes the comment into this HTML file on disk.";
+    var author = document.getElementById("comment-author");
+    try { author.value = localStorage.getItem("momotron-author") || ""; } catch (e) { /* ignore */ }
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var text = document.getElementById("comment-text");
+      var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random();
+      status.textContent = "Saving…";
+      fetch("/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Momotron-Token": tokenMeta.content },
+        body: JSON.stringify({ revision: comments.revision,
+          comment: { id: id, target: current, author: author.value, text: text.value } })
+      }).then(function (r) {
+        return r.json().then(function (body) { return { status: r.status, body: body }; });
+      }).then(function (res) {
+        if (res.status === 200) {
+          comments = res.body.comments;
+          text.value = "";
+          try { localStorage.setItem("momotron-author", author.value); } catch (e) { /* ignore */ }
+          status.textContent = "Saved to disk (revision " + comments.revision + ").";
+          renderComments();
+        } else if (res.status === 409) {
+          status.textContent = "Not saved: another reviewer saved first. Your draft is kept; reload the page, then save again.";
+        } else {
+          status.textContent = "Not saved: " + (res.body.error || res.status);
+        }
+      }).catch(function (err) { status.textContent = "Not saved: " + err; });
+    });
+  }
+  showDetails("plan");
+  var hash = decodeURIComponent(location.hash.slice(1));
+  if (hash.indexOf("view-") === 0) openView(hash.slice(5), false);
+  else if (hash.indexOf("node-") === 0 && data.nodes[hash.slice(5)]) { showDetails(hash.slice(5)); focusNode(hash.slice(5)); }
+})();
+</script>
+</body></html>
