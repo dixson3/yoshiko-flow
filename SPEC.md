@@ -6,6 +6,7 @@
 > `skills/<skill>/SPEC.md` carry their own `REQ-<KEY>-*`.
 >
 > **Amendment log:**
+> - 2026-12-30 — Added REQ-WEB-001 and revised REQ-YF-DOC-009 for GitHub Pages project hosting and the release installer mirror.
 > - **2026-06-14 — G0 seal** (plan-010 intake): initial macro spec.
 > - **plan-010 follow-ups:** `REQ-YF-PRE-004` config-path typo ratified; `REQ-YF-DIST-003` waived
 >   (no Homebrew `test do` block — cargo-dist limitation).
@@ -2742,10 +2743,23 @@ the rest of the `REQ-YF-*` family because the artifacts they constrain are exact
   does not answer to** — an unprefixed `/beads-upstream` or `/incubator` where the real command
   is `/yf-beads-upstream` / `/yf-incubator` is a failure of this requirement.
 
+- **REQ-WEB-001** Production shall use `https://dixson3.github.io/yoshiko-flow/` with no custom
+  domain or repository-root installer. Internal links, assets, canonical URLs, feeds and sitemap
+  references shall resolve under the project prefix. Local preview shall serve working pages,
+  navigation and assets at `/` without requiring the production prefix. GitHub Releases for
+  `dixson3/yoshiko-flow` shall remain authoritative. Resolve the latest stable cargo-dist
+  manifest once and fetch `yf-installer.sh` over HTTPS at its pinned `announcement_tag`.
+  Publish identical bytes at `https://dixson3.github.io/yoshiko-flow/install.sh`. Block deployment
+  on missing, invalid or mismatched inputs, including placeholders and HTML error responses.
+  Tests tagged REQ-WEB-001 shall exercise both bases, crawl generated links and assets, check
+  release pinning, byte equality and failure cases, and verify the deployed HTTPS installer
+  against that release. Check generated output for credentials with analytics disabled and
+  enabled using a synthetic public GA4 measurement ID.
 - **REQ-YF-DOC-009** a skill `README.md`'s **Install** section shall name a **real** installation
   mechanism. `yf self install --from-build --build` and `yf skills install` are the repo-side
-  authorities; the **hosted vendor installer** at `yoshikoflow.sh/install.sh` is a distinct,
-  legitimate artifact and may be referenced by URL. A repo-level `./install.sh` or `install.py`
+  authorities; the **hosted vendor installer** at
+  `https://dixson3.github.io/yoshiko-flow/install.sh` may be referenced under REQ-WEB-001.
+  Tests tagged REQ-YF-DOC-009 shall check the hosted URL and reject obsolete installer links. A repo-level `./install.sh` or `install.py`
   shall **not** be referenced: neither exists (`install.py` was retired at plan-010).
 
 **The checker.**
