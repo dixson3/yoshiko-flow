@@ -451,7 +451,7 @@ def test_a_non_url_external_ref_is_still_treated_as_mapped():
 # --- REQ-BUP-051: the `push` verb, preview-first and preview-local ------------
 
 def test_push_without_apply_writes_nothing(monkeypatch, capsys):
-    monkeypatch.setattr(up, "upstream_enabled", lambda: True)
+    monkeypatch.setattr(up, "upstream_state", lambda: "enabled")
     monkeypatch.setattr(up, "load_universe_rows", lambda: [
         {"id": "a", "title": "T", "description": "B", "issue_type": "task",
          "priority": 2}])
@@ -486,7 +486,7 @@ def test_push_preview_needs_no_network_or_credentials(monkeypatch):
 
 def test_push_leaves_beads_open_no_close_stage(monkeypatch, capsys):
     """`push` is plan_hoist stages 1-2 WITHOUT stage 3 — no tombstone."""
-    monkeypatch.setattr(up, "upstream_enabled", lambda: True)
+    monkeypatch.setattr(up, "upstream_state", lambda: "enabled")
     monkeypatch.setattr(up, "load_universe_rows", lambda: [
         {"id": "a", "title": "T", "description": "B"}])
     monkeypatch.setattr(up, "existing_labels", lambda: set())
@@ -513,7 +513,7 @@ def test_push_short_circuits_cleanly_when_tracking_disabled(monkeypatch, capsys)
 
 def test_push_surfaces_owner_claimed_warning_inline_on_stdout(monkeypatch, capsys):
     """#105 residual: the shipped warning is stderr-only, so `| jq` loses it."""
-    monkeypatch.setattr(up, "upstream_enabled", lambda: True)
+    monkeypatch.setattr(up, "upstream_state", lambda: "enabled")
     monkeypatch.setattr(up, "load_universe_rows", lambda: [
         {"id": "a", "title": "T", "description": "B"}])
     monkeypatch.setattr(up, "existing_labels", lambda: set())
@@ -525,7 +525,7 @@ def test_push_surfaces_owner_claimed_warning_inline_on_stdout(monkeypatch, capsy
 
 
 def test_push_on_unknown_bead_fails_closed(monkeypatch, capsys):
-    monkeypatch.setattr(up, "upstream_enabled", lambda: True)
+    monkeypatch.setattr(up, "upstream_state", lambda: "enabled")
     monkeypatch.setattr(up, "load_universe_rows", lambda: [])
     monkeypatch.setattr(up, "existing_labels", lambda: set())
     assert up.cmd_push("nope", apply=False) == 1

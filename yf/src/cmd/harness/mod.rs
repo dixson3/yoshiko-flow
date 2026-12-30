@@ -1272,7 +1272,8 @@ mod tests {
 
         // Idempotent: a second tune mutates nothing (byte-identical file).
         let before = std::fs::read(&path).unwrap();
-        run_core(&args("codex", false, false), &p, TuneScope::User, &path).unwrap();
+        let code = run_core(&args("codex", false, false), &p, TuneScope::User, &path).unwrap();
+        assert!(!is_failure(code));
         assert_eq!(
             std::fs::read(&path).unwrap(),
             before,
@@ -1294,7 +1295,8 @@ mod tests {
             .join(".config")
             .join("opencode")
             .join("opencode.json");
-        run_core(&args("opencode", false, false), &p, TuneScope::User, &path).unwrap();
+        let code = run_core(&args("opencode", false, false), &p, TuneScope::User, &path).unwrap();
+        assert!(!is_failure(code));
         assert!(path.exists());
 
         let v = read_json(&path);
@@ -1304,7 +1306,8 @@ mod tests {
 
         // Idempotent: a second tune reports no mutation and leaves the file as-is.
         let before = std::fs::read(&path).unwrap();
-        run_core(&args("opencode", false, false), &p, TuneScope::User, &path).unwrap();
+        let code = run_core(&args("opencode", false, false), &p, TuneScope::User, &path).unwrap();
+        assert!(!is_failure(code));
         assert_eq!(
             std::fs::read(&path).unwrap(),
             before,
@@ -1476,13 +1479,14 @@ mod tests {
     fn fresh_write_then_idempotent_rerun() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(".claude").join("settings.json");
-        run_core(
+        let code = run_core(
             &args("claude-code", false, false),
             &claude(),
             TuneScope::User,
             &path,
         )
         .unwrap();
+        assert!(!is_failure(code));
         assert!(path.exists());
         let first = read_json(&path);
         assert_eq!(first["todoFeatureEnabled"], json!(false));
@@ -1497,13 +1501,14 @@ mod tests {
 
         let before = std::fs::metadata(&path).unwrap().modified().unwrap();
         // Second run: already aligned → nothing changes.
-        run_core(
+        let code = run_core(
             &args("claude-code", false, false),
             &claude(),
             TuneScope::User,
             &path,
         )
         .unwrap();
+        assert!(!is_failure(code));
         let second = read_json(&path);
         assert_eq!(first, second, "idempotent re-run must not change the file");
         let _ = before;
@@ -1517,26 +1522,28 @@ mod tests {
         let path = dir.path().join("settings.json");
         settings::write_settings(&path, &json!({ "effortLevel": "high" })).unwrap();
 
-        run_core(
+        let code = run_core(
             &args("claude-code", false, false),
             &claude(),
             TuneScope::User,
             &path,
         )
         .unwrap();
+        assert!(!is_failure(code));
         assert_eq!(
             read_json(&path)["effortLevel"],
             json!("high"),
             "conflict preserved w/o --force"
         );
 
-        run_core(
+        let code = run_core(
             &args("claude-code", true, false),
             &claude(),
             TuneScope::User,
             &path,
         )
         .unwrap();
+        assert!(!is_failure(code));
         assert_eq!(
             read_json(&path)["effortLevel"],
             json!("medium"),
@@ -1577,13 +1584,14 @@ mod tests {
             &json!({ "hooks": { "SessionStart": [{ "command": "bd prime" }] } }),
         )
         .unwrap();
-        run_core(
+        let code = run_core(
             &args("claude-code", false, false),
             &claude(),
             TuneScope::User,
             &path,
         )
         .unwrap();
+        assert!(!is_failure(code));
         let out = read_json(&path);
         assert_eq!(
             out["hooks"]["SessionStart"][0]["command"],
@@ -1611,13 +1619,14 @@ mod tests {
             }),
         )
         .unwrap();
-        run_core(
+        let code = run_core(
             &args("claude-code", false, false),
             &claude(),
             TuneScope::User,
             &path,
         )
         .unwrap();
+        assert!(!is_failure(code));
         let d = deny(&read_json(&path));
         // User entries + safety glob preserved.
         assert!(d.contains(&"Bash(rm -rf /opt/mine)".to_string()));
@@ -1639,20 +1648,22 @@ mod tests {
         let p = claude();
         let local = settings::settings_path_at(&p, TuneScope::ProjectLocal, root, root);
         let committed = settings::settings_path_at(&p, TuneScope::ProjectCommitted, root, root);
-        run_core(
+        let code = run_core(
             &args("claude-code", false, false),
             &p,
             TuneScope::ProjectLocal,
             &local,
         )
         .unwrap();
-        run_core(
+        assert!(!is_failure(code));
+        let code = run_core(
             &args("claude-code", false, false),
             &p,
             TuneScope::ProjectCommitted,
             &committed,
         )
         .unwrap();
+        assert!(!is_failure(code));
         assert!(local.ends_with(".claude/settings.local.json") && local.exists());
         assert!(committed.ends_with(".claude/settings.json") && committed.exists());
     }
@@ -1769,13 +1780,14 @@ mod tests {
             std::path::PathBuf::from("/home/jd/.claude/settings.json"),
         );
         let json_path = dir.path().join(".claude").join("settings.json");
-        run_core(
+        let code = run_core(
             &args("claude-code", false, false),
             &jp,
             TuneScope::User,
             &json_path,
         )
         .unwrap();
+        assert!(!is_failure(code));
         // JSON dispatch: output parses as a JSON object with the profile scalar.
         let parsed = read_json(&json_path);
         assert!(parsed.is_object(), "JSON dispatch must write a JSON object");
